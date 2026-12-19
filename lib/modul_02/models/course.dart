@@ -1,10 +1,9 @@
-// Model data untuk mata kuliah
 class Course {
   final String code;
   final String name;
   final String lecturer;
   final int sks;
-  final double progress; // progres silabus (0.0 - 1.0)
+  final double progress;
   final String room;
 
   const Course({

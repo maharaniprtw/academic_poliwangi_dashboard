@@ -1,139 +1,162 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../models/announcement.dart';
-import '../providers/announcement_provider.dart';
+import '../services/announcement_api.dart';
+import '../widgets/announcement_card.dart';
 import 'announcement_detail_screen.dart';
 
-class AnnouncementListScreen extends ConsumerWidget {
-  const AnnouncementListScreen({super.key});
+class AnnouncementListScreen extends StatefulWidget {
+  const AnnouncementListScreen({super.key, this.api});
+
+  /// Dapat disuntikkan dari luar (widget test atau demo offline).
+  final AnnouncementApi? api;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final asyncAnnouncements = ref.watch(announcementsProvider);
-    final selectedCategory = ref.watch(selectedCategoryProvider);
-    final categories = ['Semua', 'Akademik', 'Beasiswa', 'Kegiatan', 'Prestasi'];
+  State<AnnouncementListScreen> createState() => _AnnouncementListScreenState();
+}
 
-    return Scaffold(
-      backgroundColor: const Color(0xFFF8FAFC),
-      appBar: AppBar(
-        title: const Text('Portal Pengumuman TRPL'),
-        backgroundColor: const Color(0xFF0284C7),
-        foregroundColor: Colors.white,
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            tooltip: 'Segarkan',
-            onPressed: () => ref.invalidate(announcementsProvider),
-          ),
-        ],
+class _AnnouncementListScreenState extends State<AnnouncementListScreen> {
+  static const List<String> _kategori = <String>[
+    'Semua',
+    'Akademik',
+    'Beasiswa',
+    'Kegiatan',
+    'Prestasi',
+  ];
+
+  // ERROR: properti state seperti _api, _futurePengumuman, dan _kategoriTerpilih
+  // harus dideklarasikan di sini. Kalau tidak, kode di bawahnya akan error karena
+  // variabel belum ada ketika method dipanggil.
+  late final AnnouncementApi _api;
+  late Future<List<Announcement>> _futurePengumuman;
+  String _kategoriTerpilih = 'Semua';
+
+  @override
+  void initState() {
+    super.initState();
+    _api = widget.api ?? AnnouncementApi(modeSimulasi: true);
+    _futurePengumuman = _api.ambilPengumuman();
+  }
+
+  Future<void> _muatUlang() async {
+    // ERROR: method ini pernah dibuat berulang di dalam dirinya sendiri.
+    // Ini adalah hasil copy-paste yang salah karena blok method tertanam di dalam
+    // method yang sama. Akibatnya, struktur class rusak dan kode tidak valid.
+    final Future<List<Announcement>> futureBaru = _api.ambilPengumuman();
+    setState(() {
+      _futurePengumuman = futureBaru;
+    });
+
+    try {
+      await futureBaru;
+    } catch (_) {
+      // Error akan ditangani oleh FutureBuilder melalui snapshot.hasError.
+      // Catch ini hanya untuk mencegah unhandled exception saat refresh.
+    }
+  }
+
+  void _pilihKategori(String kategori) {
+    if (kategori == _kategoriTerpilih) return;
+    setState(() => _kategoriTerpilih = kategori);
+  }
+
+  void _bukaDetail(Announcement announcement) {
+    Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+        builder: (_) => AnnouncementDetailScreen(announcement: announcement),
       ),
-      body: Column(
-        children: [
-          // Baris ChoiceChip Filter Kategori
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            color: Colors.white,
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: categories.map((cat) {
-                  final isSelected = selectedCategory == cat;
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8.0),
-                    child: ChoiceChip(
-                      label: Text(cat),
-                      selected: isSelected,
-                      onSelected: (selected) {
-                        if (selected) {
-                          ref.read(selectedCategoryProvider.notifier).select(cat);
-                        }
-                      },
+    );
+  }
+
+  List<Announcement> _filterPengumuman(List<Announcement> daftar) {
+    if (_kategoriTerpilih == 'Semua') {
+      return daftar;
+    }
+
+    return daftar
+        .where((Announcement item) => item.category == _kategoriTerpilih)
+        .toList();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // ERROR: StatefulWidget wajib punya build(). Tanpa method ini, layar tidak tahu
+    // cara merender UI ke layar, sehingga list tidak tampil.
+    return Scaffold(
+      appBar: AppBar(title: const Text('Pengumuman'), centerTitle: true),
+      body: FutureBuilder<List<Announcement>>(
+        future: _futurePengumuman,
+        builder:
+            (BuildContext context, AsyncSnapshot<List<Announcement>> snapshot) {
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+
+              if (snapshot.hasError) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Text(
+                      'Gagal memuat data: ${snapshot.error}',
+                      textAlign: TextAlign.center,
                     ),
-                  );
-                }).toList(),
-              ),
-            ),
-          ),
-          const Divider(height: 1),
-
-          // Area Konten 4-State
-          Expanded(
-            child: asyncAnnouncements.when(
-              // 1. Loading State
-              loading: () => const Center(
-                child: CircularProgressIndicator(color: Color(0xFF0284C7)),
-              ),
-
-              // 2. Error State
-              error: (err, stack) => Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24.0),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.cloud_off_rounded, size: 64, color: Colors.redAccent),
-                      const SizedBox(height: 16),
-                      const Text(
-                        'Gagal Memuat Data',
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        err.toString().replaceAll('Exception: ', ''),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(color: Color(0xFF64748B), fontSize: 13),
-                      ),
-                      const SizedBox(height: 20),
-                      ElevatedButton.icon(
-                        onPressed: () => ref.invalidate(announcementsProvider),
-                        icon: const Icon(Icons.refresh),
-                        label: const Text('Coba Lagi'),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              // 3 & 4. Success / Empty State
-              data: (items) {
-                if (items.isEmpty) {
-                  return Center(
-                    child: Text('Tidak ada pengumuman untuk kategori "$selectedCategory"'),
-                  );
-                }
-
-                return RefreshIndicator(
-                  color: const Color(0xFF0284C7),
-                 onRefresh: () => ref.refresh(announcementsProvider.future),
-                  child: ListView.builder(
-                    padding: const EdgeInsets.all(16),
-                    itemCount: items.length,
-                    itemBuilder: (context, index) {
-                      final item = items[index];
-                      return Card(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        child: ListTile(
-                          title: Text(item.title, style: const TextStyle(fontWeight: FontWeight.bold)),
-                          subtitle: Text('${item.category} • ${item.date}'),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => AnnouncementDetailScreen(announcement: item),
-                              ),
-                            );
-                          },
-                        ),
-                      );
-                    },
                   ),
                 );
-              },
-            ),
-          ),
-        ],
+              }
+
+              final List<Announcement> data = snapshot.data ?? <Announcement>[];
+              final List<Announcement> dataTampil = _filterPengumuman(data);
+
+              return RefreshIndicator(
+                onRefresh: _muatUlang,
+                child: Column(
+                  children: <Widget>[
+                    SizedBox(
+                      height: 52,
+                      child: ListView.separated(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                        scrollDirection: Axis.horizontal,
+                        itemCount: _kategori.length,
+                        separatorBuilder: (BuildContext context, _) =>
+                            const SizedBox(width: 8),
+                        itemBuilder: (BuildContext context, int index) {
+                          final String kategori = _kategori[index];
+                          final bool dipilih = _kategoriTerpilih == kategori;
+                          return ChoiceChip(
+                            label: Text(kategori),
+                            selected: dipilih,
+                            onSelected: (_) => _pilihKategori(kategori),
+                          );
+                        },
+                      ),
+                    ),
+                    Expanded(
+                      child: dataTampil.isEmpty
+                          ? const Center(
+                              child: Text(
+                                'Belum ada pengumuman untuk kategori ini.',
+                              ),
+                            )
+                          : ListView.builder(
+                              padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+                              itemCount: dataTampil.length,
+                              itemBuilder: (BuildContext context, int index) {
+                                final Announcement item = dataTampil[index];
+                                return AnnouncementCard(
+                                  announcement: item,
+                                  onTap: () => _bukaDetail(item),
+                                );
+                              },
+                            ),
+                    ),
+                  ],
+                ),
+              );
+            },
       ),
     );
   }

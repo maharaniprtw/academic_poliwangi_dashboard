@@ -1,25 +1,24 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
 import 'screens/announcement_list_screen.dart';
+import 'services/announcement_api.dart';
+
+/// `true` bila dijalankan dengan `--dart-define=SIMULASI=true`.
+const bool kModeSimulasi = bool.fromEnvironment('SIMULASI');
 
 class Modul04App extends StatelessWidget {
   const Modul04App({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return ProviderScope(
-      child: MaterialApp(
-        debugShowCheckedModeBanner: false,
-        title: 'Portal Pengumuman TRPL',
-        theme: ThemeData(
-          useMaterial3: true,
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: const Color(0xFF0284C7),
-            brightness: Brightness.light,
-          ),
-        ),
-        home: const AnnouncementListScreen(),
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      title: 'Modul 04 — Future & REST API Dasar',
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0284C7)),
+        useMaterial3: true,
+      ),
+      home: AnnouncementListScreen(
+      api: AnnouncementApi(modeSimulasi: kModeSimulasi),
       ),
     );
   }

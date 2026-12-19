@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+
 import '../models/course.dart';
 
 class CourseCard extends StatelessWidget {
   final Course course;
 
-  const CourseCard({super.key, required this.course});
+  const CourseCard({
+    super.key,
+    required this.course,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -13,8 +17,9 @@ class CourseCard extends StatelessWidget {
     return Card(
       elevation: 2,
       margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      // Pakai Stack agar badge SKS bisa menimpa pojok kanan atas kartu
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+      ),
       child: Stack(
         children: [
           // Konten utama kartu
@@ -31,9 +36,9 @@ class CourseCard extends StatelessWidget {
                     letterSpacing: 0.8,
                   ),
                 ),
+
                 const SizedBox(height: 6),
 
-                // Batasi judul maksimal 2 baris agar tinggi kartu tetap konsisten
                 Text(
                   course.name,
                   maxLines: 2,
@@ -42,56 +47,75 @@ class CourseCard extends StatelessWidget {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
+
                 const SizedBox(height: 10),
 
-                // Info dosen pengampu
+                // Dosen
                 Row(
                   children: [
-                    Icon(Icons.person_outline, size: 16, color: theme.colorScheme.onSurfaceVariant),
+                    Icon(
+                      Icons.person_outline,
+                      size: 16,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
                         course.lecturer,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ),
                   ],
                 ),
+
                 const SizedBox(height: 4),
 
-                // Ruang kelas/lab
+                // Ruang
                 Row(
                   children: [
-                    Icon(Icons.meeting_room_outlined, size: 16, color: theme.colorScheme.onSurfaceVariant),
+                    Icon(
+                      Icons.meeting_room_outlined,
+                      size: 16,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                     const SizedBox(width: 6),
                     Text(
                       course.room,
-                      style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),
-                // Jarak vertikal tetap sebelum progress bar.
-                // Jangan gunakan Spacer: tinggi Column ini mengikuti konten Card,
-                // sehingga tidak memiliki sisa tinggi yang pasti untuk dibagi.
+
                 const SizedBox(height: 16),
 
-                // Progress bar silabus
+                // Progress
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Progres Sesi', style: theme.textTheme.labelSmall),
+                        Text(
+                          'Progres Sesi',
+                          style: theme.textTheme.labelSmall,
+                        ),
                         Text(
                           '${(course.progress * 100).toInt()}%',
-                          style: theme.textTheme.labelSmall?.copyWith(fontWeight: FontWeight.bold),
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ],
                     ),
+
                     const SizedBox(height: 4),
+
                     LinearProgressIndicator(
                       value: course.progress,
                       borderRadius: BorderRadius.circular(4),
@@ -103,12 +127,15 @@ class CourseCard extends StatelessWidget {
             ),
           ),
 
-          // Badge SKS di pojok kanan atas
+          // Badge SKS
           Positioned(
             top: 12,
             right: 12,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 4,
+              ),
               decoration: BoxDecoration(
                 color: theme.colorScheme.primaryContainer,
                 borderRadius: BorderRadius.circular(12),
